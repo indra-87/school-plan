@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>월중·주간계획 바로가기</title>
+<style>
+  body { font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; background: #f4f7fb; color: #1f3863;
+         margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  main { width: min(360px, 88vw); text-align: center; }
+  h1 { font-size: 1.35rem; margin: 0 0 1rem; }
+  p { line-height: 1.6; }
+  a { display: block; margin: .75rem 0; padding: 1rem; border-radius: 10px; background: #1f3863; color: #fff;
+      text-decoration: none; font-weight: 700; }
+  a:focus-visible { outline: 3px solid #f0b400; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>월중·주간계획</h1>
+  <p id="msg"></p>
+  <a id="month" href="#">월중계획</a>
+  <a id="week" href="#">이번 주 주간계획</a>
+</main>
+<script>
+/* ===== 새 달이나 새 파일을 만들면 여기에 추가 =====
+   file: 구글 시트 주소의 /d/ 와 /edit 사이 글자
+   tabs: 탭을 눌렀을 때 주소 끝에 나오는 gid 번호. [월중계획, 1주, 2주, 3주, 4주, (5주)] 순서 */
+const FILE_2026_WINTER = '1rkxogPmJnN6FXN5T-UBdsW8EqHwtaDogaN-5Wb2WqMQ';
+const MONTHS = {
+  '2026-12': { file: FILE_2026_WINTER, tabs: [120000, 120001, 120002, 120003, 120004, 120005] },
+  '2027-01': { file: FILE_2026_WINTER, tabs: [1887144922, 1125441425, 804844194, 360187918, 1656199629] },
+  '2027-02': { file: FILE_2026_WINTER, tabs: [2116394539, 877423920, 583270891, 1517223509, 513088247] },
+};
+
+/* 한국 시간 기준 오늘. 날짜 계산은 UTC 함수로만 한다. */
+function koreaToday(now) {
+  const k = new Date(now.getTime() + 9 * 3600 * 1000);
+  return new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()));
+}
+function sheetUrl(y, m, week) {
+  const ym = y + '-' + String(m).padStart(2, '0');
+  const e = MONTHS[ym];
+  if (!e || e.tabs[week] === undefined) return null;
+  const gid = e.tabs[week];
+  return `https://docs.google.com/spreadsheets/d/${e.file}/edit?gid=${gid}#gid=${gid}`;
+}
+function monthTarget(now) {
+  const d = koreaToday(now), m = d.getUTCMonth() + 1;
+  return { name: m + '월 월중계획', url: sheetUrl(d.getUTCFullYear(), m, 0) };
+}
+/* 시트와 같은 방식: 월~일이 한 주, 그 주 목요일이 속한 달의 몇째 주인지로 정한다. */
+function weekTarget(now) {
+  const d = koreaToday(now);
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7 + 3);
+  const m = d.getUTCMonth() + 1, w = Math.floor((d.getUTCDate() - 1) / 7) + 1;
+  return { name: m + '월 ' + w + '주 주간계획', url: sheetUrl(d.getUTCFullYear(), m, w) };
+}
+
+const now = new Date();
+const targets = { month: monthTarget(now), week: weekTarget(now) };
+for (const key in targets) {
+  const a = document.getElementById(key), t = targets[key];
+  if (t.url) { a.href = t.url; a.textContent = t.name; } else a.hidden = true, a.style.display = 'none';
+}
+const go = targets[new URLSearchParams(location.search).get('go')];
+const msg = document.getElementById('msg');
+if (go && go.url) {
+  msg.textContent = go.name + '(으)로 이동합니다. 넘어가지 않으면 아래 단추를 누르세요.';
+  location.replace(go.url);
+} else if ((go && !go.url) || (!targets.month.url && !targets.week.url)) {
+  msg.textContent = '이 기간의 계획 파일이 아직 등록되지 않았습니다. 담당 선생님께 알려 주세요.';
+}
+</script>
+</body>
+</html>
