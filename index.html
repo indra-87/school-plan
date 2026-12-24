@@ -5,24 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>월중·주간계획 바로가기</title>
-<style>
-  body { font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; background: #f4f7fb; color: #1f3863;
-         margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
-  main { width: min(360px, 88vw); text-align: center; }
-  h1 { font-size: 1.35rem; margin: 0 0 1rem; }
-  p { line-height: 1.6; }
-  a { display: block; margin: .75rem 0; padding: 1rem; border-radius: 10px; background: #1f3863; color: #fff;
-      text-decoration: none; font-weight: 700; }
-  a:focus-visible { outline: 3px solid #f0b400; outline-offset: 2px; }
-</style>
-</head>
-<body>
-<main>
-  <h1>월중·주간계획</h1>
-  <p id="msg"></p>
-  <a id="month" href="#">월중계획</a>
-  <a id="week" href="#">이번 주 주간계획</a>
-</main>
+<link rel="preconnect" href="https://docs.google.com">
 <script>
 /* ===== 새 달이나 새 파일을 만들면 여기에 추가 =====
    file: 구글 시트 주소의 /d/ 와 /edit 사이 글자
@@ -60,15 +43,42 @@ function weekTarget(now) {
 
 const now = new Date();
 const targets = { month: monthTarget(now), week: weekTarget(now) };
+const go = targets[new URLSearchParams(location.search).get('go')];
+/* 메뉴에서 들어오면 화면을 그리기 전에 바로 이동한다. 5초 안에 못 넘어가면 단추를 보여 준다. */
+if (go && go.url) {
+  document.documentElement.className = 'moving';
+  setTimeout(() => location.replace(go.url), 0);
+  setTimeout(() => { document.documentElement.className = ''; }, 5000);
+}
+</script>
+<style>
+  .moving { background: #fff; }
+  .moving body { visibility: hidden; background: #fff; }
+  body { font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; background: #f4f7fb; color: #1f3863;
+         margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  main { width: min(360px, 88vw); text-align: center; }
+  h1 { font-size: 1.35rem; margin: 0 0 1rem; }
+  p { line-height: 1.6; }
+  a { display: block; margin: .75rem 0; padding: 1rem; border-radius: 10px; background: #1f3863; color: #fff;
+      text-decoration: none; font-weight: 700; }
+  a:focus-visible { outline: 3px solid #f0b400; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>월중·주간계획</h1>
+  <p id="msg"></p>
+  <a id="month" href="#">월중계획</a>
+  <a id="week" href="#">이번 주 주간계획</a>
+</main>
+<script>
 for (const key in targets) {
   const a = document.getElementById(key), t = targets[key];
   if (t.url) { a.href = t.url; a.textContent = t.name; } else a.hidden = true, a.style.display = 'none';
 }
-const go = targets[new URLSearchParams(location.search).get('go')];
 const msg = document.getElementById('msg');
 if (go && go.url) {
   msg.textContent = go.name + '(으)로 이동합니다. 넘어가지 않으면 아래 단추를 누르세요.';
-  location.replace(go.url);
 } else if ((go && !go.url) || (!targets.month.url && !targets.week.url)) {
   msg.textContent = '이 기간의 계획 파일이 아직 등록되지 않았습니다. 담당 선생님께 알려 주세요.';
 }
